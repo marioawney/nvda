@@ -5738,11 +5738,19 @@ class ConfigProfileActivationCommands(ScriptableObject):
 			# Translators: a message indicating that configuration profiles can't be activated using gestures,
 			# due to profile activation being suspended.
 			state = _("Can't change the active profile while an NVDA dialog is open")
-		elif config.conf.profiles[-1].name == name:
+		elif config.conf.profiles[-1].name == name and config.conf.profiles[-1].manual:
 			config.conf.manualActivateProfile(None)
 			# Translators: a message when a configuration profile is manually deactivated.
 			# {profile} is replaced with the profile's name.
 			state = _("{profile} profile deactivated").format(profile=name)
+		elif config.conf.profiles[-1].name == name and config.conf.profiles[-1].triggered:
+			# The profile is only active because of a trigger, so it can't be deactivated manually.
+			# Translators: a message when trying to deactivate a configuration profile
+			# which is active because of a trigger, e.g. the current application.
+			# {profile} is replaced with the profile's name.
+			state = _("{profile} profile is active because of a trigger and can't be deactivated").format(
+				profile=name,
+			)
 		else:
 			config.conf.manualActivateProfile(name)
 			# Translators: a message when a configuration profile is manually activated.

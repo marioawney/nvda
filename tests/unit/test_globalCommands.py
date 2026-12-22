@@ -65,6 +65,48 @@ class LastSpokenInformation(unittest.TestCase):
 		copyToClip.assert_called_once_with("first  second", notify=True)
 
 
+class _FakeProfile:
+	def __init__(self, name: str | None, manual: bool = False, triggered: bool = False):
+		self.name = name
+		self.manual = manual
+		self.triggered = triggered
+
+
+class ConfigProfileActivation(unittest.TestCase):
+	"""Tests the scripts which activate or deactivate a configuration profile (#12877)."""
+
+	def _runProfileScript(self, name: str, profiles: list[_FakeProfile]):
+		with (
+			patch.object(globalCommands.config, "conf") as conf,
+			patch.object(globalCommands.gui, "shouldConfigProfileTriggersBeSuspended", return_value=False),
+			patch.object(globalCommands.ui, "message") as message,
+		):
+			conf.profiles = profiles
+			globalCommands.ConfigProfileActivationCommands._profileScript(name)
+		return conf, message
+
+	def test_activatesInactiveProfile(self):
+		conf, message = self._runProfileScript("work", [_FakeProfile(None)])
+		conf.manualActivateProfile.assert_called_once_with("work")
+		message.assert_called_once_with("work profile activated")
+
+	def test_deactivatesManuallyActivatedProfile(self):
+		conf, message = self._runProfileScript(
+			"work", [_FakeProfile(None), _FakeProfile("work", manual=True)]
+		)
+		conf.manualActivateProfile.assert_called_once_with(None)
+		message.assert_called_once_with("work profile deactivated")
+
+	def test_triggeredProfileIsNotReportedAsDeactivated(self):
+		conf, message = self._runProfileScript(
+			"work", [_FakeProfile(None), _FakeProfile("work", triggered=True)]
+		)
+		conf.manualActivateProfile.assert_not_called()
+		message.assert_called_once_with(
+			"work profile is active because of a trigger and can't be deactivated"
+		)
+
+
 class ReviewCopyMarker(unittest.TestCase):
 	"""Tests review cursor select-then-copy marker handling."""
 
